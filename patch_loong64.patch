@@ -1,8 +1,8 @@
 diff --git a/.ci/pytorch/build.sh b/.ci/pytorch/build.sh
-index 49c66d4..4168aa7 100755
+index 9f72fe1..696ca61 100755
 --- a/.ci/pytorch/build.sh
 +++ b/.ci/pytorch/build.sh
-@@ -289,7 +289,7 @@ fi
+@@ -287,7 +287,7 @@ fi
  
  # Do not change workspace permissions for ROCm and s390x CI jobs
  # as it can leave workspace with bad permissions for cancelled jobs
@@ -11,16 +11,16 @@ index 49c66d4..4168aa7 100755
    # Workaround for dind-rootless userid mapping (https://github.com/pytorch/ci-infra/issues/96)
    WORKSPACE_ORIGINAL_OWNER_ID=$(stat -c '%u' "/var/lib/jenkins/workspace")
    cleanup_workspace() {
-@@ -313,7 +313,7 @@ if [[ "$BUILD_ENVIRONMENT" != *libtorch* ]]; then
+@@ -309,7 +309,7 @@ if [[ "$BUILD_ENVIRONMENT" != *libtorch* ]]; then
+   # riscv64 builds currently fail when WERROR=1
    # Release xpu build stress with WERROR=1
    # set only when building other architectures
-   # or building non-XLA tests.
--  if [[ "$BUILD_ENVIRONMENT" != *rocm*  && "$BUILD_ENVIRONMENT" != *xla* && "$BUILD_ENVIRONMENT" != *riscv64*  && "$BUILD_ENVIRONMENT" != *s390x* && "$BUILD_ENVIRONMENT" != *xpu* ]]; then
-+  if [[ "$BUILD_ENVIRONMENT" != *rocm*  && "$BUILD_ENVIRONMENT" != *xla* && "$BUILD_ENVIRONMENT" != *loongarch64* && "$BUILD_ENVIRONMENT" != *riscv64*  && "$BUILD_ENVIRONMENT" != *s390x* && "$BUILD_ENVIRONMENT" != *xpu* ]]; then
+-  if [[ "$BUILD_ENVIRONMENT" != *rocm*  && "$BUILD_ENVIRONMENT" != *riscv64*  && "$BUILD_ENVIRONMENT" != *s390x* && "$BUILD_ENVIRONMENT" != *xpu* ]]; then
++  if [[ "$BUILD_ENVIRONMENT" != *rocm* && "$BUILD_ENVIRONMENT" != *loongarch64* && "$BUILD_ENVIRONMENT" != *riscv64* && "$BUILD_ENVIRONMENT" != *s390x* && "$BUILD_ENVIRONMENT" != *xpu* ]]; then
      # TODO: Remove me and may be just focus on numpy-2.x testing
      if [[ "$PYTHON_VERSION" =~ ^3\.1[0-2]$ ]]; then
        # Install numpy-2.0.2 for builds which are backward compatible with 1.X
-@@ -507,6 +507,6 @@ if [[ "$BUILD_ENVIRONMENT" != *libtorch* ]]; then
+@@ -496,6 +496,6 @@ if [[ "$BUILD_ENVIRONMENT" != *libtorch* ]]; then
    PYTHONPATH=. python tools/stats/export_test_times.py
  fi
  # don't do this for s390x or riscv64 as they don't use sccache
@@ -108,23 +108,27 @@ index 631f926..ec15ec5 100755
          "cpu-s390x",
          "cpu-cxx11-abi",
 diff --git a/.ci/wheel/linux/build_wheel.py b/.ci/wheel/linux/build_wheel.py
-index b39298e..335a534 100755
+index e7837aa..6d3121b 100755
 --- a/.ci/wheel/linux/build_wheel.py
 +++ b/.ci/wheel/linux/build_wheel.py
-@@ -57,6 +57,16 @@ def configure_blas_env() -> None:
+@@ -70,6 +70,20 @@ def configure_blas_env() -> None:
              os.environ["BLAS"] = "OpenBLAS"
              os.environ["OpenBLAS_HOME"] = "/opt/OpenBLAS"
  
 +    elif arch == "loongarch64":
-+        os.environ["USE_MKLDNN"] = "0"
++        os.environ.setdefault("USE_MKLDNN", "0")
++
++        if "BLAS" in os.environ:
++            print(f"Using explicitly configured BLAS: {os.environ['BLAS']}")
++            return
 +
 +        openblas = Path("/opt/OpenBLAS/lib/libopenblas.so.0")
 +        if not openblas.is_file():
 +            sys.exit(f"ERROR: OpenBLAS not found at {openblas}")
-+        print("Using OpenBLAS for MKLDNN on CPU loongarch64")
++        print("Using OpenBLAS on CPU loongarch64")
 +        os.environ["BLAS"] = "OpenBLAS"
 +        os.environ["OpenBLAS_HOME"] = "/opt/OpenBLAS"
 +
      elif arch == "riscv64":
-         os.environ["USE_MKLDNN"] = "0"
+         os.environ.setdefault("USE_MKLDNN", "0")
  
