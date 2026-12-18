@@ -1,4 +1,4 @@
-FROM ghcr.io/loong64/manylinux_2_38_loongarch64:2026.06.04-1 AS base
+FROM ghcr.io/loong64/manylinux_2_38_loongarch64 AS base
 
 # Language variabes
 ENV LC_ALL=en_US.UTF-8
